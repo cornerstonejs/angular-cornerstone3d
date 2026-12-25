@@ -6,6 +6,7 @@ import {
   ElementRef,
   ViewChild,
   NgZone,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { api } from 'dicomweb-client';
 import { init as dicomImageLoaderInit, wadors } from '@cornerstonejs/dicom-image-loader';
@@ -29,6 +30,7 @@ import { init as csToolsInit } from '@cornerstonejs/tools';
       [style.backgroundColor]="'#000'"
     ></div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
 export class CornerstoneViewportComponent implements OnInit {
