@@ -69,7 +69,9 @@ Angular builds with esbuild, which leaves three things to the application:
 
 - **The decode worker.** Angular bundles the workers of an application, but not those inside a
   package. `decode-image-frame.worker.ts` imports the worker of the DICOM image loader, and
-  `init-cornerstone.ts` registers it.
+  `init-cornerstone.ts` registers it. The tools package has a second worker, for segment statistics.
+  If you use them, register `@cornerstonejs/tools/dist/esm/workers/computeWorker.js` in the same way,
+  under the name `compute`.
 - **The codec files.** The `assets` in `angular.json` copy the `.wasm` files of the codecs to
   `codecs/`, and `wasmBasePath` tells the image loader where they are.
 - **Node modules.** The codecs name `fs` and `path`, but call them only in Node. In `package.json`
@@ -79,5 +81,6 @@ The page with the viewport is loaded lazily, so that the start of the applicatio
 
 ## Read more
 
-- [Upgrade from 5.x to 6.0](https://pr-3276--cornerstone-3d-docs.netlify.app/docs/migration-guides/6x/)
+- [Upgrade from 5.x to 6.0](https://pr-3276--cornerstone-3d-docs.netlify.app/docs/migration-guides/6x/),
+  in a preview of the 6.0 documentation
 - [Cornerstone3D with React, Vue, Angular and others](https://www.cornerstonejs.org/docs/getting-started/vue-angular-react-etc)
