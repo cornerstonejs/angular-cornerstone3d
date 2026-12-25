@@ -10,7 +10,7 @@ below into your own application.
 | Cornerstone3D | 5.8     |
 | TypeScript    | 6.0     |
 
-You need Node.js 22.22, 24.15 or newer, and npm.
+You need npm and Node.js 22.22.3 or later in version 22, 24.15 or later in version 24, or 26.
 
 ## Run it
 
