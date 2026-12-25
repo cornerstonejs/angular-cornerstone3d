@@ -3,7 +3,7 @@
   "version": 1,
   "newProjectRoot": "projects",
   "projects": {
-    "angular-vite-6": {
+    "angular-cornerstone3d": {
       "projectType": "application",
       "schematics": {},
       "root": "",
@@ -13,12 +13,7 @@
         "build": {
           "builder": "@angular/build:application",
           "options": {
-            "outputPath": "dist/angular-vite-6",
-            "index": "src/index.html",
             "browser": "src/main.ts",
-            "polyfills": [
-              "zone.js"
-            ],
             "tsConfig": "tsconfig.app.json",
             "assets": [
               {
@@ -46,19 +41,28 @@
                 "output": "codecs"
               }
             ],
-            "styles": [
-              "src/styles.css"
-            ],
-            "scripts": [],
-            "webWorkerTsConfig": "tsconfig.worker.json"
+            "styles": ["src/styles.css"],
+            "webWorkerTsConfig": "tsconfig.worker.json",
+            "allowedCommonJsDependencies": [
+              "@cornerstonejs/codec-charls",
+              "@cornerstonejs/codec-libjpeg-turbo-8bit",
+              "@cornerstonejs/codec-openjpeg",
+              "@cornerstonejs/codec-openjph",
+              "dicom-parser",
+              "fast-deep-equal",
+              "lodash.get",
+              "seedrandom",
+              "spark-md5",
+              "xmlbuilder2"
+            ]
           },
           "configurations": {
             "production": {
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "5MB",
-                  "maximumError": "7MB"
+                  "maximumWarning": "500kB",
+                  "maximumError": "1MB"
                 },
                 {
                   "type": "anyComponentStyle",
@@ -83,91 +87,21 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "angular-vite-6:build:production"
+              "buildTarget": "angular-cornerstone3d:build:production"
             },
             "development": {
-              "buildTarget": "angular-vite-6:build:development"
+              "buildTarget": "angular-cornerstone3d:build:development"
             },
             "subpath": {
-              "buildTarget": "angular-vite-6:build:development,subpath"
+              "buildTarget": "angular-cornerstone3d:build:development,subpath"
             }
           },
           "defaultConfiguration": "development"
         },
-        "extract-i18n": {
-          "builder": "@angular/build:extract-i18n"
-        },
         "test": {
-          "builder": "@angular/build:karma",
-          "options": {
-            "polyfills": [
-              "zone.js",
-              "zone.js/testing"
-            ],
-            "tsConfig": "tsconfig.spec.json",
-            "assets": [
-              {
-                "glob": "**/*",
-                "input": "public"
-              },
-              {
-                "glob": "charlswasm_decode.wasm",
-                "input": "node_modules/@cornerstonejs/codec-charls/dist",
-                "output": "codecs"
-              },
-              {
-                "glob": "libjpegturbowasm_decode.wasm",
-                "input": "node_modules/@cornerstonejs/codec-libjpeg-turbo-8bit/dist",
-                "output": "codecs"
-              },
-              {
-                "glob": "openjpegwasm_decode.wasm",
-                "input": "node_modules/@cornerstonejs/codec-openjpeg/dist",
-                "output": "codecs"
-              },
-              {
-                "glob": "openjphjs.wasm",
-                "input": "node_modules/@cornerstonejs/codec-openjph/dist",
-                "output": "codecs"
-              }
-            ],
-            "styles": [
-              "src/styles.css"
-            ],
-            "scripts": [],
-            "webWorkerTsConfig": "tsconfig.worker.json"
-          }
+          "builder": "@angular/build:unit-test"
         }
       }
-    }
-  },
-  "cli": {
-    "analytics": "b23e6dda-73bb-44e7-ab30-4ac3fe77aed4"
-  },
-  "schematics": {
-    "@schematics/angular:component": {
-      "type": "component"
-    },
-    "@schematics/angular:directive": {
-      "type": "directive"
-    },
-    "@schematics/angular:service": {
-      "type": "service"
-    },
-    "@schematics/angular:guard": {
-      "typeSeparator": "."
-    },
-    "@schematics/angular:interceptor": {
-      "typeSeparator": "."
-    },
-    "@schematics/angular:module": {
-      "typeSeparator": "."
-    },
-    "@schematics/angular:pipe": {
-      "typeSeparator": "."
-    },
-    "@schematics/angular:resolver": {
-      "typeSeparator": "."
     }
   }
 }
