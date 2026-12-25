@@ -1,12 +1,4 @@
-// src/app/cornerstone-viewport/cornerstone-viewport.component.ts
-
-import {
-  Component,
-  OnInit,
-  ElementRef,
-  ViewChild,
-  NgZone,
-} from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { api } from 'dicomweb-client';
 import { init as dicomImageLoaderInit, wadors } from '@cornerstonejs/dicom-image-loader';
 import {
@@ -29,17 +21,14 @@ import { init as csToolsInit } from '@cornerstonejs/tools';
       [style.backgroundColor]="'#000'"
     ></div>
   `,
-  standalone: true,
 })
-export class CornerstoneViewportComponent implements OnInit {
+export class CornerstoneViewport implements OnInit {
   @ViewChild('viewportElement', { static: true }) viewportElement!: ElementRef;
   private running = false;
 
   ngOnInit() {
     this.setup();
   }
-
-  constructor(private ngZone: NgZone) {}
 
   async setup() {
     if (this.running) {
@@ -68,12 +57,11 @@ export class CornerstoneViewportComponent implements OnInit {
       };
 
       const dicomClient: api.DICOMwebClient =
-        client ||
-        new api.DICOMwebClient({ url: wadoRsRoot as string, singlepart: true });
+        client || new api.DICOMwebClient({ url: wadoRsRoot as string, singlepart: true });
 
       // dicomweb-client 0.11 types require 'request'; runtime accepts it optional
       const instances = await dicomClient.retrieveSeriesMetadata(
-        studySearchOptions as Parameters<api.DICOMwebClient['retrieveSeriesMetadata']>[0]
+        studySearchOptions as Parameters<api.DICOMwebClient['retrieveSeriesMetadata']>[0],
       );
       const imageIds = instances.map((instanceMetaData) => {
         const meta = instanceMetaData as Record<string, { Value?: string[] }>;
@@ -82,8 +70,7 @@ export class CornerstoneViewportComponent implements OnInit {
           throw new Error('Series Instance UID not found in metadata');
         }
         const sopUID = meta[SOP_INSTANCE_UID]?.Value?.[0];
-        const SOPInstanceUIDToUse =
-          SOPInstanceUID || sopUID;
+        const SOPInstanceUIDToUse = SOPInstanceUID || sopUID;
         if (!SOPInstanceUIDToUse) {
           throw new Error('SOP Instance UID not found in metadata');
         }
@@ -111,30 +98,27 @@ export class CornerstoneViewportComponent implements OnInit {
       return imageIds;
     }
 
-    const base = document.baseURI || window.location.origin + '/';
-    // The codec binaries are copied into public/ by scripts/copy-codec-wasm.js.
-    // Resolving against baseURI keeps this working under a non-root base href.
-    const wasmBasePath = new URL('cs-dicom-loader/codecs/', base).href;
+    // esbuild does not find the codec files of the image loader, so angular.json
+    // copies them. Resolving against baseURI also works under a sub path.
+    const wasmBasePath = new URL('codecs/', document.baseURI).href;
 
     csRenderInit();
     csToolsInit();
-    // Register our worker first so init() does not register the broken @fs/... worker (dev)
-    const workerUrl = new URL(
-      'cs-dicom-loader/decodeImageFrameWorker.js',
-      document.baseURI || window.location.origin + '/'
-    ).href;
+    // Register our worker before init(), which would start one that the build
+    // does not contain.
     getWebWorkerManager().registerWorker(
       'dicomImageLoader',
-      () => new Worker(workerUrl, { type: 'module' }),
-      { maxWorkerInstances: 1, overwrite: true }
+      () =>
+        new Worker(new URL('./decode-image-frame.worker', import.meta.url), {
+          type: 'module',
+        }),
+      { maxWorkerInstances: 1 },
     );
     dicomImageLoaderInit({ maxWebWorkers: 1, wasmBasePath });
 
     const imageIds = await createImageIdsAndCacheMetaData({
-      StudyInstanceUID:
-        '1.3.6.1.4.1.14519.5.2.1.7009.2403.334240657131972136850343327463',
-      SeriesInstanceUID:
-        '1.3.6.1.4.1.14519.5.2.1.7009.2403.226151125820845824875394858561',
+      StudyInstanceUID: '1.3.6.1.4.1.14519.5.2.1.7009.2403.334240657131972136850343327463',
+      SeriesInstanceUID: '1.3.6.1.4.1.14519.5.2.1.7009.2403.226151125820845824875394858561',
       wadoRsRoot: 'https://d14fa38qiwhyfd.cloudfront.net/dicomweb',
     });
 
@@ -153,9 +137,7 @@ export class CornerstoneViewportComponent implements OnInit {
 
     renderingEngine.enableElement(viewportInput);
 
-    const viewport = renderingEngine.getViewport(
-      viewportId
-    ) as Types.IVolumeViewport;
+    const viewport = renderingEngine.getViewport(viewportId) as Types.IVolumeViewport;
 
     const volumeId = 'myVolume';
     const volume = await volumeLoader.createAndCacheVolume(volumeId, {

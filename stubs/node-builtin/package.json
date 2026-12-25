@@ -1,0 +1,7 @@
+{
+  "name": "node-builtin",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Stands in for the Node modules fs and path. The codecs of Cornerstone3D name them, but call them only in Node.",
+  "main": "index.js"
+}
