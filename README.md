@@ -1,97 +1,58 @@
 # Angular + Cornerstone3D
 
-This project uses [Angular CLI](https://github.com/angular/angular-cli) with Cornerstone3D for DICOM viewing. It can run at the site root or under a subpath (e.g. `/subpath/`).
+A small [Angular](https://angular.dev) application that shows a CT series with
+[Cornerstone3D](https://www.cornerstonejs.org). Use it as a starting point, or copy the settings
+below into your own application.
 
-## Build and run
+|               | Version |
+| ------------- | ------- |
+| Angular       | 22      |
+| Cornerstone3D | 5.8     |
+| TypeScript    | 6.0     |
 
-### Main path (app at `/`)
+You need Node.js 22.22, 24.15 or newer, and npm.
 
-- **Dev:** `npm start` or `npm run dev` → open http://localhost:4200/
-- **Build:** `npm run build` → output in `dist/angular-vite-6/`
-- **Preview:** `npm run preview` → builds then serves at http://localhost:4201/ (use this if dev server doesn’t load images)
-
-### Subpath (app at `/subpath/`)
-
-- **Dev:** `npm run dev:subpath` → open http://localhost:4200/subpath/
-- **Build:** `npm run build:subpath` → output in `dist/angular-vite-6/` (asset URLs use `/subpath/`)
-- **Preview:** `npm run preview:subpath` → builds for subpath then serves at http://localhost:4202/
-
-For production, deploy the build from `build:subpath` to a server that serves the app under `/subpath/`.
-
-## Development server
-
-To start a local development server (main path), run:
+## Run it
 
 ```bash
-ng serve
+npm install
+npm start
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Open http://localhost:4200/. The images come from a public demo server, so you need a network
+connection.
 
-## Code scaffolding
+| Command           | What it does                                              |
+| ----------------- | --------------------------------------------------------- |
+| `npm start`       | Development server at http://localhost:4200/              |
+| `npm run build`   | Production build in `dist/angular-cornerstone3d/browser`  |
+| `npm run preview` | Production build, then a local server for it at port 4201 |
+| `npm test`        | Unit tests with [Vitest](https://vitest.dev)              |
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+### Under a sub path
 
-```bash
-ng generate component component-name
-```
+These commands do the same for an application that lives at `/subpath/`:
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+| Command                   | Open                           |
+| ------------------------- | ------------------------------ |
+| `npm run dev:subpath`     | http://localhost:4200/subpath/ |
+| `npm run build:subpath`   |                                |
+| `npm run preview:subpath` | http://localhost:4202/subpath/ |
 
-```bash
-ng generate --help
-```
+For another path, change `baseHref` of the `subpath` configuration in `angular.json`. Your server
+has to answer unknown paths below it with `index.html`, as for each Angular application with routes.
 
-## Building
+## What Cornerstone3D needs in Angular
 
-To build the project (main path):
+Angular builds with esbuild, which leaves three things to the application:
 
-```bash
-ng build
-```
+- **The decode worker.** Angular bundles the workers of an application, but not those inside a
+  package. `decode-image-frame.worker.ts` imports the worker of the DICOM image loader, and the
+  viewport component registers it.
+- **The codec files.** The `assets` in `angular.json` copy the `.wasm` files of the codecs to
+  `codecs/`, and `wasmBasePath` tells the image loader where they are.
+- **Node modules.** The codecs name `fs` and `path`, but call them only in Node. In `package.json`
+  both point to the empty package in `stubs/node-builtin`. `events` and `url` are the browser
+  versions of these modules, for vtk.js.
 
-To build for deployment under a subpath:
-
-```bash
-npm run build:subpath
-```
-
-Build artifacts are in `dist/angular-vite-6/`. The production build optimizes your application for performance and speed.
-
-## Preview (production build locally)
-
-To build and serve the production output locally (useful when the dev server doesn’t load images or to test the real bundle):
-
-```bash
-npm run preview
-```
-
-Then open http://localhost:4201/. For a subpath build:
-
-```bash
-npm run preview:subpath
-```
-
-Then open http://localhost:4202/. The first run may prompt to install the `serve` package if needed.
-
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+The page with the viewport is loaded lazily, so that the start of the application stays small.
