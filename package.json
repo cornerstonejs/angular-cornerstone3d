@@ -11,7 +11,8 @@
     "preview": "npm run build && vite preview --outDir dist/angular-cornerstone3d/browser --port 4201",
     "preview:subpath": "npm run build:subpath && vite preview --outDir dist/angular-cornerstone3d/browser --port 4202 --base /subpath/",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "e2e": "playwright test"
   },
   "private": true,
   "dependencies": {
@@ -20,22 +21,20 @@
     "@angular/core": "^22.3.4",
     "@angular/platform-browser": "^22.3.4",
     "@angular/router": "^22.3.4",
-    "@cornerstonejs/core": "^5.8.0",
-    "@cornerstonejs/dicom-image-loader": "^5.8.0",
-    "@cornerstonejs/tools": "^5.8.0",
-    "dicom-parser": "1.8.21",
-    "dicomweb-client": "0.11.2",
-    "events": "^3.3.0",
+    "@cornerstonejs/core": "6.0.0-beta.35",
+    "@cornerstonejs/dicom-image-loader": "6.0.0-beta.35",
+    "@cornerstonejs/metadata": "6.0.0-beta.35",
+    "@cornerstonejs/tools": "6.0.0-beta.35",
     "fs": "file:stubs/node-builtin",
     "path": "file:stubs/node-builtin",
     "rxjs": "~7.8.0",
-    "tslib": "^2.3.0",
-    "url": "^0.11.4"
+    "tslib": "^2.3.0"
   },
   "devDependencies": {
     "@angular/build": "^22.3.2",
     "@angular/cli": "^22.3.2",
     "@angular/compiler-cli": "^22.3.4",
+    "@playwright/test": "^1.66.1",
     "jsdom": "^31.3.0",
     "prettier": "^3.10.3",
     "typescript": "~6.0.3",
