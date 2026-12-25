@@ -39,8 +39,9 @@ These commands do the same for an application that lives at `/subpath/`:
 | `npm run build:subpath`   |                                |
 | `npm run preview:subpath` | http://localhost:4202/subpath/ |
 
-For another path, change `baseHref` of the `subpath` configuration in `angular.json`. Your server
-has to answer unknown paths below it with `index.html`, as for each Angular application with routes.
+For another path, change `baseHref` of the `subpath` configuration in `angular.json`, and `--base` in
+the `preview:subpath` script. Your server has to answer unknown paths below it with `index.html`, as
+for each Angular application with routes.
 
 ## What Cornerstone3D needs in Angular
 
