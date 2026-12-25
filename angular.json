@@ -28,32 +28,29 @@
               {
                 "glob": "charlswasm_decode.wasm",
                 "input": "node_modules/@cornerstonejs/codec-charls/dist",
-                "output": "cs-dicom-loader/codecs/codec-charls"
+                "output": "codecs"
               },
               {
                 "glob": "libjpegturbowasm_decode.wasm",
                 "input": "node_modules/@cornerstonejs/codec-libjpeg-turbo-8bit/dist",
-                "output": "cs-dicom-loader/codecs/codec-libjpeg-turbo-8bit"
+                "output": "codecs"
               },
               {
                 "glob": "openjpegwasm_decode.wasm",
                 "input": "node_modules/@cornerstonejs/codec-openjpeg/dist",
-                "output": "cs-dicom-loader/codecs/codec-openjpeg"
+                "output": "codecs"
               },
               {
                 "glob": "openjphjs.wasm",
                 "input": "node_modules/@cornerstonejs/codec-openjph/dist",
-                "output": "cs-dicom-loader/codecs/codec-openjph"
+                "output": "codecs"
               }
             ],
             "styles": [
               "src/styles.css"
             ],
             "scripts": [],
-            "externalDependencies": [
-              "fs",
-              "path"
-            ]
+            "webWorkerTsConfig": "tsconfig.worker.json"
           },
           "configurations": {
             "production": {
@@ -75,25 +72,24 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "subpath": {
+              "baseHref": "/subpath/"
             }
           },
           "defaultConfiguration": "production"
         },
         "serve": {
           "builder": "@angular/build:dev-server",
-          "options": {
-            "prebundle": {
-              "exclude": [
-                "@cornerstonejs/dicom-image-loader"
-              ]
-            }
-          },
           "configurations": {
             "production": {
               "buildTarget": "angular-vite-6:build:production"
             },
             "development": {
               "buildTarget": "angular-vite-6:build:development"
+            },
+            "subpath": {
+              "buildTarget": "angular-vite-6:build:development,subpath"
             }
           },
           "defaultConfiguration": "development"
@@ -117,28 +113,29 @@
               {
                 "glob": "charlswasm_decode.wasm",
                 "input": "node_modules/@cornerstonejs/codec-charls/dist",
-                "output": "cs-dicom-loader/codecs/codec-charls"
+                "output": "codecs"
               },
               {
                 "glob": "libjpegturbowasm_decode.wasm",
                 "input": "node_modules/@cornerstonejs/codec-libjpeg-turbo-8bit/dist",
-                "output": "cs-dicom-loader/codecs/codec-libjpeg-turbo-8bit"
+                "output": "codecs"
               },
               {
                 "glob": "openjpegwasm_decode.wasm",
                 "input": "node_modules/@cornerstonejs/codec-openjpeg/dist",
-                "output": "cs-dicom-loader/codecs/codec-openjpeg"
+                "output": "codecs"
               },
               {
                 "glob": "openjphjs.wasm",
                 "input": "node_modules/@cornerstonejs/codec-openjph/dist",
-                "output": "cs-dicom-loader/codecs/codec-openjph"
+                "output": "codecs"
               }
             ],
             "styles": [
               "src/styles.css"
             ],
-            "scripts": []
+            "scripts": [],
+            "webWorkerTsConfig": "tsconfig.worker.json"
           }
         }
       }

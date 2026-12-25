@@ -113,22 +113,21 @@ export class CornerstoneViewportComponent implements OnInit {
       return imageIds;
     }
 
-    const base = document.baseURI || window.location.origin + '/';
-    // The codec binaries are copied into public/ by scripts/copy-codec-wasm.js.
-    // Resolving against baseURI keeps this working under a non-root base href.
-    const wasmBasePath = new URL('cs-dicom-loader/codecs/', base).href;
+    // esbuild does not find the codec files of the image loader, so angular.json
+    // copies them. Resolving against baseURI also works under a sub path.
+    const wasmBasePath = new URL('codecs/', document.baseURI).href;
 
     csRenderInit();
     csToolsInit();
-    // Register our worker first so init() does not register the broken @fs/... worker (dev)
-    const workerUrl = new URL(
-      'cs-dicom-loader/decodeImageFrameWorker.js',
-      document.baseURI || window.location.origin + '/'
-    ).href;
+    // Register our worker before init(), which would start one that the build
+    // does not contain.
     getWebWorkerManager().registerWorker(
       'dicomImageLoader',
-      () => new Worker(workerUrl, { type: 'module' }),
-      { maxWorkerInstances: 1, overwrite: true }
+      () =>
+        new Worker(new URL('./decode-image-frame.worker', import.meta.url), {
+          type: 'module',
+        }),
+      { maxWorkerInstances: 1 }
     );
     dicomImageLoaderInit({ maxWebWorkers: 1, wasmBasePath });
 
