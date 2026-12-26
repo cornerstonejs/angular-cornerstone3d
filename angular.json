@@ -31,6 +31,11 @@
                 "output": "codecs"
               },
               {
+                "glob": "jpegxlwasm_decode.wasm",
+                "input": "node_modules/@cornerstonejs/codec-libjxl/dist",
+                "output": "codecs"
+              },
+              {
                 "glob": "openjpegwasm_decode.wasm",
                 "input": "node_modules/@cornerstonejs/codec-openjpeg/dist",
                 "output": "codecs"
@@ -46,11 +51,13 @@
             "allowedCommonJsDependencies": [
               "@cornerstonejs/codec-charls",
               "@cornerstonejs/codec-libjpeg-turbo-8bit",
+              "@cornerstonejs/codec-libjxl",
               "@cornerstonejs/codec-openjpeg",
               "@cornerstonejs/codec-openjph",
               "dicom-parser",
               "fast-deep-equal",
               "lodash.get",
+              "loglevel",
               "seedrandom",
               "spark-md5",
               "xmlbuilder2"

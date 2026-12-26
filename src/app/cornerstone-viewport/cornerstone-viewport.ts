@@ -1,15 +1,81 @@
-import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, inject, OnInit, ViewChild } from '@angular/core';
 import { api } from 'dicomweb-client';
-import { init as dicomImageLoaderInit, wadors } from '@cornerstonejs/dicom-image-loader';
+import { init as dicomImageLoaderInit } from '@cornerstonejs/dicom-image-loader';
+import { utilities as metadata } from '@cornerstonejs/metadata';
 import {
   RenderingEngine,
   Enums,
-  volumeLoader,
+  displaySetRegistry,
   getWebWorkerManager,
-  type Types,
   init as csRenderInit,
+  type PlanarViewport,
 } from '@cornerstonejs/core';
 import { init as csToolsInit } from '@cornerstonejs/tools';
+
+const wadoRsRoot = 'https://d14fa38qiwhyfd.cloudfront.net/dicomweb';
+const studyInstanceUID = '1.3.6.1.4.1.14519.5.2.1.7009.2403.334240657131972136850343327463';
+const seriesInstanceUID = '1.3.6.1.4.1.14519.5.2.1.7009.2403.226151125820845824875394858561';
+
+let initialized = false;
+
+function initializeCornerstone() {
+  if (initialized) {
+    return;
+  }
+
+  csRenderInit();
+  csToolsInit({
+    computeWorker: {
+      createWorker: () =>
+        new Worker(new URL('./compute.worker', import.meta.url), { type: 'module' }),
+    },
+  });
+  dicomImageLoaderInit({
+    maxWebWorkers: 1,
+    wasmBasePath: new URL('codecs/', document.baseURI).href,
+  });
+  // Replace the package worker with the one Angular bundles, before loading any images.
+  getWebWorkerManager().registerWorker(
+    'dicomImageLoader',
+    () => new Worker(new URL('./decode-image-frame.worker', import.meta.url), { type: 'module' }),
+    { maxWorkerInstances: 1, overwrite: true },
+  );
+  initialized = true;
+}
+
+// This application shows one study. Reuse its metadata if the route opens again.
+let seriesLoad: Promise<string[]> | undefined;
+
+function loadSeries() {
+  seriesLoad ??= fetchImageIds().catch((error) => {
+    seriesLoad = undefined;
+    throw error;
+  });
+  return seriesLoad;
+}
+
+async function fetchImageIds() {
+  const client = new api.DICOMwebClient({ url: wadoRsRoot, singlepart: true });
+  const instances = await client.retrieveSeriesMetadata({
+    studyInstanceUID,
+    seriesInstanceUID,
+    request: {},
+  });
+
+  return instances.map((instance) => {
+    const seriesUID = instance['0020000E']?.Value?.[0];
+    const sopUID = instance['00080018']?.Value?.[0];
+    if (!seriesUID || !sopUID) {
+      throw new Error('Missing series or SOP instance UID in DICOM metadata');
+    }
+
+    const imageId =
+      `wadors:${wadoRsRoot}/studies/${studyInstanceUID}/series/${seriesUID}` +
+      `/instances/${sopUID}/frames/1`;
+    metadata.addDicomWebInstance(imageId, { ...instance });
+    return imageId;
+  });
+}
 
 @Component({
   selector: 'app-cornerstone-viewport',
@@ -23,11 +89,12 @@ import { init as csToolsInit } from '@cornerstonejs/tools';
   `,
 })
 export class CornerstoneViewport implements OnInit {
-  @ViewChild('viewportElement', { static: true }) viewportElement!: ElementRef;
+  @ViewChild('viewportElement', { static: true }) viewportElement!: ElementRef<HTMLDivElement>;
+  private readonly destroyRef = inject(DestroyRef);
   private running = false;
 
   ngOnInit() {
-    this.setup();
+    void this.setup();
   }
 
   async setup() {
@@ -36,118 +103,42 @@ export class CornerstoneViewport implements OnInit {
     }
     this.running = true;
 
-    async function createImageIdsAndCacheMetaData({
-      // @ts-ignore
-      StudyInstanceUID,
-      // @ts-ignore
-      SeriesInstanceUID,
-      // @ts-ignore
-      SOPInstanceUID = null,
-      // @ts-ignore
-      wadoRsRoot,
-      // @ts-ignore
-      client = null,
-    }) {
-      const SOP_INSTANCE_UID = '00080018';
-      const SERIES_INSTANCE_UID = '0020000E';
-
-      const studySearchOptions = {
-        studyInstanceUID: StudyInstanceUID,
-        seriesInstanceUID: SeriesInstanceUID,
-      };
-
-      const dicomClient: api.DICOMwebClient =
-        client || new api.DICOMwebClient({ url: wadoRsRoot as string, singlepart: true });
-
-      // dicomweb-client 0.11 types require 'request'; runtime accepts it optional
-      const instances = await dicomClient.retrieveSeriesMetadata(
-        studySearchOptions as Parameters<api.DICOMwebClient['retrieveSeriesMetadata']>[0],
-      );
-      const imageIds = instances.map((instanceMetaData) => {
-        const meta = instanceMetaData as Record<string, { Value?: string[] }>;
-        const seriesUID = meta[SERIES_INSTANCE_UID]?.Value?.[0];
-        if (!seriesUID) {
-          throw new Error('Series Instance UID not found in metadata');
-        }
-        const sopUID = meta[SOP_INSTANCE_UID]?.Value?.[0];
-        const SOPInstanceUIDToUse = SOPInstanceUID || sopUID;
-        if (!SOPInstanceUIDToUse) {
-          throw new Error('SOP Instance UID not found in metadata');
-        }
-
-        const prefix = 'wadors:';
-
-        const imageId =
-          prefix +
-          wadoRsRoot +
-          '/studies/' +
-          StudyInstanceUID +
-          '/series/' +
-          seriesUID +
-          '/instances/' +
-          SOPInstanceUIDToUse +
-          '/frames/1';
-
-        wadors.metaDataManager.add(imageId, instanceMetaData as never);
-        return imageId;
-      });
-
-      // we don't want to add non-pet
-      // Note: for 99% of scanners SUV calculation is consistent bw slices
-
-      return imageIds;
+    initializeCornerstone();
+    const imageIds = await loadSeries();
+    if (this.destroyRef.destroyed) {
+      return;
     }
 
-    // esbuild does not find the codec files of the image loader, so angular.json
-    // copies them. Resolving against baseURI also works under a sub path.
-    const wasmBasePath = new URL('codecs/', document.baseURI).href;
-
-    csRenderInit();
-    csToolsInit();
-    // Register our worker before init(), which would start one that the build
-    // does not contain.
-    getWebWorkerManager().registerWorker(
-      'dicomImageLoader',
-      () =>
-        new Worker(new URL('./decode-image-frame.worker', import.meta.url), {
-          type: 'module',
-        }),
-      { maxWorkerInstances: 1 },
-    );
-    dicomImageLoaderInit({ maxWebWorkers: 1, wasmBasePath });
-
-    const imageIds = await createImageIdsAndCacheMetaData({
-      StudyInstanceUID: '1.3.6.1.4.1.14519.5.2.1.7009.2403.334240657131972136850343327463',
-      SeriesInstanceUID: '1.3.6.1.4.1.14519.5.2.1.7009.2403.226151125820845824875394858561',
-      wadoRsRoot: 'https://d14fa38qiwhyfd.cloudfront.net/dicomweb',
-    });
-
-    const renderingEngineId = 'myRenderingEngine';
-    const renderingEngine = new RenderingEngine(renderingEngineId);
+    const renderingEngine = new RenderingEngine('myRenderingEngine');
     const viewportId = 'CT_STACK';
-
-    const viewportInput = {
-      viewportId,
-      type: Enums.ViewportType.ORTHOGRAPHIC,
-      element: this.viewportElement.nativeElement,
-      defaultOptions: {
-        orientation: Enums.OrientationAxis.SAGITTAL,
-      },
+    const displaySetId = seriesInstanceUID;
+    const release = () => {
+      renderingEngine.destroy();
+      displaySetRegistry.remove(displaySetId);
     };
+    const unregister = this.destroyRef.onDestroy(release);
 
-    renderingEngine.enableElement(viewportInput);
+    try {
+      renderingEngine.enableElement({
+        viewportId,
+        type: Enums.ViewportType.PLANAR,
+        element: this.viewportElement.nativeElement,
+      });
+      const viewport = renderingEngine.getViewport<PlanarViewport>(viewportId);
 
-    const viewport = renderingEngine.getViewport(viewportId) as Types.IVolumeViewport;
-
-    const volumeId = 'myVolume';
-    const volume = await volumeLoader.createAndCacheVolume(volumeId, {
-      imageIds,
-    });
-
-    (volume as any).load();
-
-    viewport.setVolumes([{ volumeId }]);
-
-    viewport.render();
+      displaySetRegistry.add(displaySetId, { imageIds, volumeId: 'myVolume' });
+      await viewport.setDisplaySets({
+        displaySetId,
+        options: { orientation: Enums.OrientationAxis.SAGITTAL },
+      });
+    } catch (error) {
+      if (!this.destroyRef.destroyed) {
+        unregister();
+        release();
+      } else if (error instanceof Error && error.name === 'AbortError') {
+        return;
+      }
+      throw error;
+    }
   }
 }
