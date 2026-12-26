@@ -1,21 +1,21 @@
 # Angular + Cornerstone3D
 
-A small [Angular](https://angular.dev) application that shows a CT series with
+A small [Angular](https://angular.dev) application that shows a sagittal CT view with
 [Cornerstone3D](https://www.cornerstonejs.org). Use it as a starting point, or copy the settings
 below into your own application.
 
-|               | Version |
-| ------------- | ------- |
-| Angular       | 22      |
-| Cornerstone3D | 5.8     |
-| TypeScript    | 6.0     |
+|               | Version       |
+| ------------- | ------------- |
+| Angular       | 22            |
+| Cornerstone3D | 6.0.0-beta.38 |
+| TypeScript    | 6.0           |
 
 You need npm and Node.js 22.22.3 or later in version 22, 24.15 or later in version 24, or 26.
 
 ## Run it
 
 ```bash
-npm install
+npm ci
 npm start
 ```
 
@@ -45,13 +45,24 @@ for each Angular application with routes.
 
 ## What Cornerstone3D needs in Angular
 
-Angular builds with esbuild, which leaves three things to the application:
+The [viewport component](src/app/cornerstone-viewport/cornerstone-viewport.ts) initializes
+Cornerstone once, when the route first opens. It registers each DICOMweb instance with
+`@cornerstonejs/metadata` and adds one display set for the series. The planar viewport mounts it
+with `await viewport.setDisplaySets(...)` and requests a sagittal reconstruction. When the
+component closes, it destroys the rendering engine and removes the display set. The app keeps
+the demo series metadata so a return visit can reuse it.
 
-- **The decode worker.** Angular bundles the workers of an application, but not those inside a
-  package. `decode-image-frame.worker.ts` imports the worker of the DICOM image loader, and the
-  viewport component registers it.
-- **The codec files.** The `assets` in `angular.json` copy the `.wasm` files of the codecs to
-  `codecs/`, and `wasmBasePath` tells the image loader where they are.
+Angular's esbuild setup needs a few extra steps for Cornerstone.
+
+- **The decode worker.** Angular bundles workers referenced in application code. After image
+  loader initialization and before loading any images, replace the default worker with
+  `decode-image-frame.worker.ts`. The image loader has no public worker export in this version,
+  so check the file path in this entry when upgrading.
+- **The compute worker.** `compute.worker.ts` imports `@cornerstonejs/tools/workers/compute`.
+  The factory passed to tools starts this worker on demand for operations such as segment
+  statistics and can recreate it after an idle timeout.
+- **The codec files.** The assets in `angular.json` copy the five decoder `.wasm` files to
+  `codecs/`. Resolving `wasmBasePath` against `document.baseURI` also supports `/subpath/`.
 - **Node modules.** The codecs name `fs` and `path`, but call them only in Node. In `package.json`
   both point to the empty package in `stubs/node-builtin`. `events` and `url` are the browser
   versions of these modules, for vtk.js.
