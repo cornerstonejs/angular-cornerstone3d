@@ -18,7 +18,12 @@ export function initCornerstone() {
   initialized = true;
 
   initCore();
-  initTools();
+  initTools({
+    computeWorker: {
+      createWorker: () =>
+        new Worker(new URL('./compute.worker', import.meta.url), { type: 'module' }),
+    },
+  });
   [WindowLevelTool, PanTool, ZoomTool, StackScrollTool, LengthTool].forEach(addTool);
 
   initDicomImageLoader({

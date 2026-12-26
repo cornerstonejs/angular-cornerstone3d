@@ -7,7 +7,7 @@ below into your own application.
 |               | Version       |
 | ------------- | ------------- |
 | Angular       | 22            |
-| Cornerstone3D | 6.0.0-beta.35 |
+| Cornerstone3D | 6.0.0-beta.38 |
 | TypeScript    | 6.0           |
 
 You need npm and Node.js 22.22.3 or later in version 22, 24.15 or later in version 24, or 26.
@@ -65,17 +65,16 @@ that arrives starts a change detection.
 
 ## What Cornerstone3D needs in Angular
 
-Angular builds with esbuild, which leaves three things to the application:
+Angular builds with esbuild. The application supplies two worker entry points and the codec files.
 
-- **The decode worker.** Angular bundles the workers of an application, but not those inside a
-  package. `decode-image-frame.worker.ts` imports the worker of the DICOM image loader, and
-  `init-cornerstone.ts` registers it. The tools package has a second worker, for segment statistics.
-  If you use them, register `@cornerstonejs/tools/dist/esm/workers/computeWorker.js` in the same way,
-  under the name `compute`.
+- **Image decoding.** Angular discovers workers in the application source. The file
+  `decode-image-frame.worker.ts` imports the DICOM image loader's worker, and `init-cornerstone.ts`
+  registers it.
+- **Segment statistics.** The file `compute.worker.ts` imports `@cornerstonejs/tools/workers/compute`.
+  Pass its worker factory to `initTools({ computeWorker: { createWorker } })`. The worker starts on
+  the first statistics request.
 - **The codec files.** The `assets` in `angular.json` copy the `.wasm` files of the codecs to
   `codecs/`, and `wasmBasePath` tells the image loader where they are.
-- **Node modules.** The codecs name `fs` and `path`, but call them only in Node. In `package.json`
-  both point to the empty package in `stubs/node-builtin`.
 
 The page with the viewport is loaded lazily, so that the start of the application stays small.
 
