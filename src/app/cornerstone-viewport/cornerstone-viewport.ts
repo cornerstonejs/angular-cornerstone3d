@@ -1,6 +1,7 @@
 import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { api } from 'dicomweb-client';
 import { init as dicomImageLoaderInit, wadors } from '@cornerstonejs/dicom-image-loader';
+import type { PlanarViewport } from '@cornerstonejs/core';
 import {
   RenderingEngine,
   Enums,
@@ -128,7 +129,7 @@ export class CornerstoneViewport implements OnInit {
 
     const viewportInput = {
       viewportId,
-      type: Enums.ViewportType.ORTHOGRAPHIC,
+      type: Enums.ViewportType.PLANAR,
       element: this.viewportElement.nativeElement,
       defaultOptions: {
         orientation: Enums.OrientationAxis.SAGITTAL,
@@ -137,7 +138,7 @@ export class CornerstoneViewport implements OnInit {
 
     renderingEngine.enableElement(viewportInput);
 
-    const viewport = renderingEngine.getViewport(viewportId) as Types.IVolumeViewport;
+    const viewport = renderingEngine.getViewport<PlanarViewport>(viewportId);
 
     const volumeId = 'myVolume';
     const volume = await volumeLoader.createAndCacheVolume(volumeId, {
